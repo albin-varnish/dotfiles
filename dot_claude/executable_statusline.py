@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Claude Code status line.
-Left → right: agent dot (id_git loaded green / other key yellow / none red) + pwd (basename)
-              + git branch (⎇ and main repo name in a linked worktree) | local HH:MM + UTC offset
-              | model + effort pips (threshold color)
-              | context bar+tokens (blue) | 5h usage % + reset countdown (threshold color)
+Row 1: local HH:MM + UTC offset | model + effort pips (threshold color)
+       | context bar+tokens (blue) | 5h usage % + reset countdown (threshold color)
+Row 2: agent dot (id_git loaded green / other key yellow / none red) + pwd (basename)
+       + git branch (⎇ and main repo name in a linked worktree)
 """
 import json, os, subprocess, sys
 from datetime import datetime
@@ -90,17 +90,17 @@ def git_info(cwd):
 def main():
     data = json.load(sys.stdin)
 
-    # pwd basename + branch, far left (e.g. "dotfiles main")
+    # pwd basename + branch, on its own second row (e.g. "dotfiles main")
     cwd = data.get("cwd") or data.get("workspace", {}).get("current_dir", "")
     name = os.path.basename(cwd.rstrip("/")) or cwd or "?"
     info = git_info(cwd) if cwd else None
     repo, branch, worktree = info or (None, None, False)
-    seg = f"{agent_color()}●{RESET} {BOLD}{repo or name}{RESET}"
+    loc = f"{agent_color()}●{RESET} {BOLD}{repo or name}{RESET}"
     if worktree:
-        seg += f" {CYAN}⎇{RESET}"
+        loc += f" {CYAN}⎇{RESET}"
     if branch:
-        seg += f" {MAGENTA}{branch}{RESET}"
-    segs = [seg]
+        loc += f" {MAGENTA}{branch}{RESET}"
+    segs = []
 
     # clock + UTC offset (handles fractional offsets like +5:30)
     now = datetime.now().astimezone()
@@ -143,6 +143,7 @@ def main():
         segs.append(seg)
 
     print(f" {DIM}│{RESET} ".join(segs))
+    print(loc)
 
 if __name__ == "__main__":
     main()
